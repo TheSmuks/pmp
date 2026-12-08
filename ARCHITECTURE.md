@@ -49,7 +49,7 @@ tests/pike_tests.sh     Entry point for Pike unit tests (installs PUnit, runs te
 tests/pike/             PUnit test files (SemverTests, SourceAdversarialTests, LockfileAdversarialTests,
                          LockfileIOAdversarialTests, HelpersAdversarialTests, HelpersStateTests,
                          StoreCmdAdversarialTests, ExecAdversarialTests)
-tests/test_install.sh   Shell integration test suite (230 tests)
+tests/test_install.sh   Shell integration test suite (242 tests)
 ```
 
 ## Module Resolution

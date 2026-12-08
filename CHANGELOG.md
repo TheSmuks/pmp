@@ -19,6 +19,7 @@ feat(ci): reusable GitHub Actions workflow `.github/workflows/dep-update.yml` �
 docs(readme): restructured README to Bun-style layout — key info up top, quick-links index, detailed sections below fold
 
 ### Fixed
+fix(ci): changelog-check pinned `dangoslen/changelog-enforcer@v4`, a tag that does not exist, so the job failed on every PR before running; it now pins v3.7.0. docs-check failed on main because AGENTS.md and ARCHITECTURE.md quoted stale counts (source ~4984 lines vs 5096 actual, 230 shell tests vs 242); the counts are updated.
 fix(ci): dep-update.yml install step uses `curl -LsSf <url> | sh` instead of `sh <url>` — `sh` cannot fetch URLs, causing `pmp: command not found` in downstream steps
 fix(install): lockfile replay path (`pmp install --frozen-lockfile`) now resolves the package's
   actual module name from pike.json before creating symlinks — previously it used the

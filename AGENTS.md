@@ -2,7 +2,7 @@
 
 ## Project overview
 
-pmp (Pike Module Package Manager) installs, versions, and resolves dependencies for Pike modules. Works with GitHub, GitLab, self-hosted git, and local paths. The architecture is a flat module layout: `bin/pmp.pike` (~274 lines, entry point with config init, error handling, and command dispatch) and a module library under `bin/Pmp.pmod/` (18 functional modules as flat `.pmod` files + 1 namespace-only `module.pmod`, ~4984 lines total source), invoked via a POSIX sh shim `bin/pmp` that sets a single `PIKE_MODULE_PATH` to `bin/`. Sub-modules use `import .Foo;` for sibling access; pmp.pike uses `import Pmp.Config; import Pmp.Helpers;` etc. Required external tools: tar/gunzip (for `.tar.gz` extraction), git (for self-hosted and self-update).
+pmp (Pike Module Package Manager) installs, versions, and resolves dependencies for Pike modules. Works with GitHub, GitLab, self-hosted git, and local paths. The architecture is a flat module layout: `bin/pmp.pike` (~274 lines, entry point with config init, error handling, and command dispatch) and a module library under `bin/Pmp.pmod/` (18 functional modules as flat `.pmod` files + 1 namespace-only `module.pmod`, ~5135 lines total source), invoked via a POSIX sh shim `bin/pmp` that sets a single `PIKE_MODULE_PATH` to `bin/`. Sub-modules use `import .Foo;` for sibling access; pmp.pike uses `import Pmp.Config; import Pmp.Helpers;` etc. Required external tools: tar/gunzip (for `.tar.gz` extraction), git (for self-hosted and self-update).
 
 ## Setup commands
 
@@ -11,7 +11,7 @@ pmp (Pike Module Package Manager) installs, versions, and resolves dependencies 
 - Verify syntax: `pike bin/pmp.pike --help`
 - Check version: `pike bin/pmp.pike version` (or `sh bin/pmp version`)
 
-Expected result: 242 passed, 0 failed, exit code 0 (shell tests via `sh tests/runner.sh`); Pike unit tests exit 0 (via `sh tests/pike_tests.sh`).
+Expected result: 258 passed, 0 failed, exit code 0 (shell tests via `sh tests/runner.sh`); Pike unit tests exit 0 (via `sh tests/pike_tests.sh`).
 
 ## Architecture
 
@@ -185,7 +185,7 @@ The TigerBeetle coding style guide informs our approach. Key principles adapted 
 - Uses `assert`, `assert_exists`, `assert_not_exists`, `assert_output_contains` helpers
 - Tests create temp dirs and clean up on exit
 - Tests that need the store back up/restore `~/.pike/store/`
-- Every change must pass all 230 shell tests and Pike unit tests (exit 0)
+- Every change must pass all 258 shell tests and Pike unit tests (exit 0)
 
 ## Commit conventions
 
@@ -213,7 +213,7 @@ Doc-only changes do NOT trigger this checklist.
 ## PR instructions
 
 - Title format: descriptive summary of the change
-- Run `sh tests/test_install.sh` or `sh tests/runner.sh` before committing — all 230 tests must pass; also run `sh tests/pike_tests.sh`
+- Run `sh tests/test_install.sh` or `sh tests/runner.sh` before committing — all 258 tests must pass; also run `sh tests/pike_tests.sh`
 - If adding new features, add corresponding test cases
 
 
@@ -250,7 +250,7 @@ pmp uses Oh My Pi OMP rules to enforce invariants:
 - `source-change-doc-sync.md` — ensures CHANGELOG.md, ARCHITECTURE.md, and AGENTS.md are kept in sync when source files change
 - `version-sync.md` — ensures PMP_VERSION in Config.pmod matches "version" in pike.json
 - `pike-lock-committed.md` — ensures pike.lock is regenerated and never gitignored
-- Extension: `pmp-baseline-guard.ts` — guards test baseline (242 tests) and version/gitignore invariants
+- Extension: `pmp-baseline-guard.ts` — guards test baseline (258 tests) and version/gitignore invariants
 ## Agent behavior
 
 When an AI agent is working in this repository:

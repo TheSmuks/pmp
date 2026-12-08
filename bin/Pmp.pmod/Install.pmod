@@ -37,9 +37,49 @@ private string get_resolved_sha(string type, string domain,
     }
 }
 
+//! The tag this run already resolved for @[name], or 0 if it has not.
+//! ctx["lock_entries"] holds exactly the modules this run resolved, so it
+//! answers the question without a second piece of state to keep in sync.
+protected string resolved_this_run(string name, mapping ctx) {
+    foreach (ctx["lock_entries"] || ({}); ; array(string) entry)
+        if (entry[0] == name) return entry[2];
+    return 0;
+}
+
+//! Install the dependencies a package's pike.json declares.
+//! A dependency the project itself declares is skipped: the project's own
+//! version wins, whichever order the two requests arrive in. Without this a
+//! package asking for an older PUnit replaced the project's PUnit under
+//! `pmp update` (which forces reinstalls).
+protected void install_transitive(string pkg_json, string target, mapping ctx) {
+    multiset(string) direct = (<>);
+    if (target != ctx["global_dir"] && Stdio.exist(ctx["pike_json"]))
+        direct = (multiset)column(parse_deps(ctx["pike_json"]), 0);
+    foreach (parse_deps(pkg_json); ; array(string) dep) {
+        if (direct[dep[0]]) {
+            info("  transitive: " + dep[0] + " from " + dep[1]
+                 + " — the project declares it, using the project's version");
+            continue;
+        }
+        info("  transitive: " + dep[0] + " from " + dep[1]);
+        install_one(dep[0], dep[1], target, ctx);
+    }
+}
+
 //! Install a single dep from source, including transitive resolution.
+//! A name is resolved at most once per run: a second request (a diamond
+//! dependency) keeps the first answer, so it neither reinstalls over it nor
+//! writes the name into pike.lock twice.
 void install_one(string name, string source, string target,
                  mapping ctx) {
+    string kept = resolved_this_run(name, ctx);
+    if (kept) {
+        string wanted = source_to_version(source);
+        if (sizeof(wanted) > 0 && wanted != kept)
+            warn(name + ": " + source + " requested, keeping " + kept
+                 + " resolved earlier in this run");
+        return;
+    }
     string type = detect_source_type(source);
 
     switch (type) {
@@ -171,14 +211,8 @@ void install_one(string name, string source, string target,
                             string kept_pkg = combine_path(resolved, "pike.json");
                             if (!Stdio.exist(kept_pkg))
                                 kept_pkg = combine_path(version_dir, "pike.json");
-                            if (Stdio.exist(kept_pkg)) {
-                                array(array(string)) trans_deps =
-                                    parse_deps(kept_pkg);
-                                foreach (trans_deps; ; array(string) dep) {
-                                    info("  transitive: " + dep[0] + " from " + dep[1]);
-                                    install_one(dep[0], dep[1], target, ctx);
-                                }
-                            }
+                            if (Stdio.exist(kept_pkg))
+                                install_transitive(kept_pkg, target, ctx);
                             return;
                         }
                     }
@@ -244,14 +278,8 @@ void install_one(string name, string source, string target,
 
             // Resolve transitive dependencies
             string pkg_json = combine_path(entry_full, "pike.json");
-            if (Stdio.exist(pkg_json)) {
-                array(array(string)) trans_deps =
-                    parse_deps(pkg_json);
-                foreach (trans_deps; ; array(string) dep) {
-                    info("  transitive: " + dep[0] + " from " + dep[1]);
-                    install_one(dep[0], dep[1], target, ctx);
-                }
-            }
+            if (Stdio.exist(pkg_json))
+                install_transitive(pkg_json, target, ctx);
             break;
         }
         default:
@@ -297,6 +325,13 @@ void cmd_install_all(string target, mapping ctx) {
                        lt = entry[2], lsha = entry[3],
                        lhash = entry[4];
                 if (sizeof(ln) == 0) continue;
+                // Lockfiles written before the resolve-once fix can list a
+                // module twice; keep the first line so the duplicate is not
+                // carried forward.
+                if (resolved_this_run(ln, ctx)) {
+                    warn("pike.lock lists " + ln + " more than once — keeping the first entry");
+                    continue;
+                }
 
                 if (is_local_source(ls)) {
                     // Local dep — just symlink

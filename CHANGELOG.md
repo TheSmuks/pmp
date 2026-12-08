@@ -19,6 +19,7 @@ feat(ci): reusable GitHub Actions workflow `.github/workflows/dep-update.yml` �
 docs(readme): restructured README to Bun-style layout — key info up top, quick-links index, detailed sections below fold
 
 ### Fixed
+fix(install): a module is resolved once per run, and a project's own dependency wins over a transitive request for it — previously a package asking for an older version of a direct dependency (pike-introspect v0.2.0 → PUnit v1.0.0) made `pmp install` write that module into pike.lock twice, and made `pmp update` replace the direct version with the transitive one; replaying a lockfile that lists a module twice now keeps the first line, and `write_lockfile` refuses duplicate names
 fix(ci): changelog-check pinned `dangoslen/changelog-enforcer@v4`, a tag that does not exist, so the job failed on every PR before running; it now pins v3.7.0. docs-check failed on main because AGENTS.md and ARCHITECTURE.md quoted stale counts (source ~4984 lines vs 5096 actual, 230 shell tests vs 242); the counts are updated.
 fix(ci): dep-update.yml install step uses `curl -LsSf <url> | sh` instead of `sh <url>` — `sh` cannot fetch URLs, causing `pmp: command not found` in downstream steps
 fix(install): lockfile replay path (`pmp install --frozen-lockfile`) now resolves the package's

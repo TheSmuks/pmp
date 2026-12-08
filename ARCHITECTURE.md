@@ -37,7 +37,7 @@ bin/Pmp.pmod/          Flat module namespace (17 modules + namespace file)
   Env.pmod             cmd_env, cmd_resolve, cmd_run, build_paths
                        (virtual environment, path resolution, script execution)
   Install.pmod         install_one, cmd_install, cmd_install_all, cmd_install_source,
-                       (~582 lines)
+                       (~642 lines)
   Update.pmod          cmd_update (single-module and full update), cmd_outdated,
                        print_update_summary
   LockOps.pmod         cmd_lock, cmd_rollback, cmd_changelog
@@ -49,7 +49,7 @@ tests/pike_tests.sh     Entry point for Pike unit tests (installs PUnit, runs te
 tests/pike/             PUnit test files (SemverTests, SourceAdversarialTests, LockfileAdversarialTests,
                          LockfileIOAdversarialTests, HelpersAdversarialTests, HelpersStateTests,
                          StoreCmdAdversarialTests, ExecAdversarialTests)
-tests/test_install.sh   Shell integration test suite (242 tests)
+tests/test_install.sh   Shell integration test suite (258 tests)
 ```
 
 ## Module Resolution
@@ -148,7 +148,7 @@ All modules are pure functions — no mutable global state. State is passed as e
 
 #### Install & update orchestrators
 
-- **Install.pmod** — `install_one`, `cmd_install`, `cmd_install_all`, `cmd_install_source` (~582 lines)
+- **Install.pmod** — `install_one`, `cmd_install`, `cmd_install_all`, `cmd_install_source` (~642 lines)
 - **Update.pmod** — `cmd_update` (single-module and full update with lock management), `cmd_outdated` (compares lockfile versions with latest remote tags), `print_update_summary`
 - **LockOps.pmod** — `cmd_lock` (resolve + write lockfile without installing), `cmd_rollback` (restore modules from pike.lock.prev), `cmd_changelog` (show commit log between versions via GitHub/GitLab compare APIs)
 - **Exec.pmod** — `cmd_pmpx` (download and execute remote module without installing), `_find_entry_point` (pike.json bin field, heuristic filenames, single .pike fallback, ~155 lines)

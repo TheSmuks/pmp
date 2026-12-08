@@ -11,7 +11,7 @@ pmp (Pike Module Package Manager) installs, versions, and resolves dependencies 
 - Verify syntax: `pike bin/pmp.pike --help`
 - Check version: `pike bin/pmp.pike version` (or `sh bin/pmp version`)
 
-Expected result: 258 passed, 0 failed, exit code 0 (shell tests via `sh tests/runner.sh`); Pike unit tests exit 0 (via `sh tests/pike_tests.sh`).
+Expected result: 271 passed, 0 failed, exit code 0 (shell tests via `sh tests/runner.sh`); Pike unit tests exit 0 (via `sh tests/pike_tests.sh`).
 
 ## Architecture
 
@@ -29,7 +29,7 @@ bin/Pmp.pmod/          Flat module library (all 18 functional modules + module.p
   Resolve.pmod         latest_tag_*, resolve_commit_sha
   Store.pmod           store_entry_name, extract_targz (via system tar), write_meta, compute_dir_hash, read_stored_hash, store_install_*; O_EXCL lock, Pike mv()
   StoreCmd.pmod        cmd_store (status + prune)
-  Lockfile.pmod        lockfile_add_entry, write_lockfile, read_lockfile, lockfile_has_dep, merge_lock_entries; LOCKFILE_VERSION, tab/newline validation
+  Lockfile.pmod        lockfile_add_entry, write_lockfile, read_lockfile, lockfile_has_dep, lockfile_has_tag, merge_lock_entries; LOCKFILE_VERSION, tab/newline validation
   Manifest.pmod        add_to_manifest, parse_deps
 rn|  Validate.pmod        validate_manifests, strip_comments_and_strings, init_std_libs — warn on undeclared imports/inherits/includes
 ci|  Verify.pmod          Project and store integrity verification (~269 lines). Functions: cmd_verify(mapping ctx)→int, cmd_doctor(mapping ctx)→int.
@@ -104,6 +104,7 @@ Format: `name<TAB>source<TAB>tag<TAB>commit_sha<TAB>content_sha256`
 - `read_stored_hash()` — read content_sha256 from .pmp-meta of an existing store entry
 - `merge_lock_entries(existing, new)` — dedup-by-name merge using multiset; new entries replace existing with same name
 - `lockfile_has_dep(name, lf, source?)` — check if dep exists in lockfile; optionally verify source URL matches
+- `lockfile_has_tag(name, tag, entries)` — check that the lockfile records dep `name` at `tag`; `cmd_install_all` uses it so a tag pinned in pike.json that differs from pike.lock makes the lockfile stale
 - `validate_manifests()` — warn on undeclared imports/inherits/includes
 - `write_lockfile()` / `read_lockfile()` — lockfile I/O (takes entries + path as params; write is atomic via tmp+rename)
 - `parse_deps()` — native JSON parsing via Standards.JSON
@@ -185,7 +186,7 @@ The TigerBeetle coding style guide informs our approach. Key principles adapted 
 - Uses `assert`, `assert_exists`, `assert_not_exists`, `assert_output_contains` helpers
 - Tests create temp dirs and clean up on exit
 - Tests that need the store back up/restore `~/.pike/store/`
-- Every change must pass all 258 shell tests and Pike unit tests (exit 0)
+- Every change must pass all 271 shell tests and Pike unit tests (exit 0)
 
 ## Commit conventions
 
@@ -213,7 +214,7 @@ Doc-only changes do NOT trigger this checklist.
 ## PR instructions
 
 - Title format: descriptive summary of the change
-- Run `sh tests/test_install.sh` or `sh tests/runner.sh` before committing — all 258 tests must pass; also run `sh tests/pike_tests.sh`
+- Run `sh tests/test_install.sh` or `sh tests/runner.sh` before committing — all 271 tests must pass; also run `sh tests/pike_tests.sh`
 - If adding new features, add corresponding test cases
 
 
@@ -250,7 +251,7 @@ pmp uses Oh My Pi OMP rules to enforce invariants:
 - `source-change-doc-sync.md` — ensures CHANGELOG.md, ARCHITECTURE.md, and AGENTS.md are kept in sync when source files change
 - `version-sync.md` — ensures PMP_VERSION in Config.pmod matches "version" in pike.json
 - `pike-lock-committed.md` — ensures pike.lock is regenerated and never gitignored
-- Extension: `pmp-baseline-guard.ts` — guards test baseline (258 tests) and version/gitignore invariants
+- Extension: `pmp-baseline-guard.ts` — guards test baseline (271 tests) and version/gitignore invariants
 ## Agent behavior
 
 When an AI agent is working in this repository:

@@ -333,6 +333,23 @@ Module paths are relative to `bin/Pmp.pmod/`. All modules are flat (no subdirect
 
 ---
 
+### Lockfile.lockfile_has_tag(string name, string tag, array(array(string)) entries)
+
+**Contract**: Check that the lockfile entries record dependency `name` at exactly `tag`.
+
+**Determinism**: Pure; reads only `entries`.
+
+**Inputs**:
+- `name` — dependency name.
+- `tag` — the version tag pinned in pike.json (`#v1.3.0` → `v1.3.0`).
+- `entries` — parsed lockfile entries (`read_lockfile`).
+
+**Outputs**: `int` — `1` if an entry has that name and tag, `0` otherwise.
+
+**Used by**: `cmd_install_all`. A dependency whose pike.json source pins a tag that pike.lock does not record makes the lockfile stale, so `pmp install` re-resolves from pike.json instead of replaying pike.lock (pmp#52). An unpinned dependency is not checked.
+
+---
+
 ### Lockfile.read_lockfile(void|string lf)
 
 **Contract**: Read and parse a lockfile into structured entries. Validates format version.

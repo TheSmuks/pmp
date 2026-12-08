@@ -316,6 +316,15 @@ void cmd_install_all(string target, mapping ctx) {
                 lockfile_complete = 0;
                 break;
             }
+            // A tag pinned in pike.json is the declared intent; a lockfile
+            // that records another tag for it is stale (pmp#52). An unpinned
+            // dep keeps whatever the lockfile resolved.
+            string pinned = source_to_version(dep[1]);
+            if (sizeof(pinned) > 0 && !lockfile_has_tag(dep[0], pinned, lf_entries)) {
+                info(dep[0] + ": pike.json pins " + pinned + ", pike.lock has another tag");
+                lockfile_complete = 0;
+                break;
+            }
         }
 
         if (lockfile_complete) {

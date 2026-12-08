@@ -142,6 +142,13 @@ int lockfile_has_dep(string name, void|string lf, void|string source,
     });
 }
 
+//! Check that the lockfile records a dependency at the given tag.
+int lockfile_has_tag(string name, string tag, array(array(string)) entries) {
+    return Array.any(entries, lambda(array(string) entry) {
+        return entry[0] == name && entry[2] == tag;
+    });
+}
+
 //! Prune stale lockfile entries via BFS reachability from direct dependencies.
 //! Walks transitive deps by reading each package's pike.json (local or store).
 //! Returns filtered lock_entries containing only reachable packages.

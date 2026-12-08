@@ -29,7 +29,7 @@ bin/Pmp.pmod/          Flat module namespace (17 modules + namespace file)
   Store.pmod           store_entry_name, extract_targz, write_meta, compute_dir_hash,
                        store_install_*
   StoreCmd.pmod        cmd_store (status + prune)
-  Lockfile.pmod        lockfile_add_entry, write_lockfile, read_lockfile, lockfile_has_dep
+  Lockfile.pmod        lockfile_add_entry, write_lockfile, read_lockfile, lockfile_has_dep, lockfile_has_tag
   Manifest.pmod        add_to_manifest, parse_deps
   Validate.pmod        validate_manifests, strip_comments_and_strings, init_std_libs
   Verify.pmod          cmd_verify, cmd_doctor (project and store integrity verification)
@@ -49,7 +49,7 @@ tests/pike_tests.sh     Entry point for Pike unit tests (installs PUnit, runs te
 tests/pike/             PUnit test files (SemverTests, SourceAdversarialTests, LockfileAdversarialTests,
                          LockfileIOAdversarialTests, HelpersAdversarialTests, HelpersStateTests,
                          StoreCmdAdversarialTests, ExecAdversarialTests)
-tests/test_install.sh   Shell integration test suite (258 tests)
+tests/test_install.sh   Shell integration test suite (271 tests)
 ```
 
 ## Module Resolution
@@ -135,7 +135,7 @@ All modules are pure functions — no mutable global state. State is passed as e
 
 #### Project operations
 
-- **Lockfile.pmod** — `lockfile_add_entry` (returns new array), `write_lockfile`, `read_lockfile`, `lockfile_has_dep`
+- **Lockfile.pmod** — `lockfile_add_entry` (returns new array), `write_lockfile`, `read_lockfile`, `lockfile_has_dep`, `lockfile_has_tag`
 - **Manifest.pmod** — `add_to_manifest`, `parse_deps`
 - **Validate.pmod** — `validate_manifests`, `strip_comments_and_strings`, `init_std_libs`
   - Strips `//` and `/* */` comments and string/char literals before scanning

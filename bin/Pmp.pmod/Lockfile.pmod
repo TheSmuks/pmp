@@ -42,10 +42,14 @@ array(array(string)) merge_lock_entries(array(array(string)) existing,
 //! Write lockfile entries to disk.
 //! Validates that no field contains tab characters (would corrupt the format).
 void write_lockfile(string lockfile_path, array(array(string)) entries) {
-    // Validate entries — no field may contain a tab
+    // Validate entries — no field may contain a tab, no name may repeat
+    multiset(string) names = (<>);
     foreach (entries; ; array(string) entry) {
         if (sizeof(entry) < 5)
             die("lockfile entry has fewer than 5 fields: " + sizeof(entry) + " fields", EXIT_INTERNAL);
+        if (names[entry[0]])
+            die("lockfile lists " + entry[0] + " twice", EXIT_INTERNAL);
+        names[entry[0]] = 1;
         foreach (entry; int i; string field) {
             if (has_value(field, "\0"))
                 die("lockfile field contains null byte: " + field[..20], EXIT_INTERNAL);

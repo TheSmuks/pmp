@@ -1,3 +1,8 @@
+---
+name: pmp-dev
+description: Use when changing pmp itself - bin/pmp.pike, bin/Pmp.pmod/*.pmod or tests/ - to fix a bug, add a command, or change install, store or lockfile behaviour.
+---
+
 # pmp-dev
 
 Develop and modify the pmp package manager (Pike 8.0).
@@ -8,12 +13,12 @@ Editing `bin/pmp.pike`, `bin/Pmp.pmod/*.pmod`, `tests/`, or any pmp infrastructu
 
 ## Architecture
 
-pmp is a Pike 8.0 application (~4672 lines across 18 module files + 274-line entry point).
+pmp is a Pike 8.0 application: a small entry point and a flat module library.
 
 - `bin/pmp` — POSIX sh shim that sets `PIKE_MODULE_PATH` and delegates to `pike -M bin bin/pmp.pike`
 - `bin/pmp.pike` — Entry point: config init, command dispatch, argument parsing
-- `bin/Pmp.pmod/` — Library of 17 functional + 1 namespace Pike module (18 total):
-  - `module.pmod` — Re-exports all sub-modules via `inherit`
+- `bin/Pmp.pmod/` — Library, one module per concern:
+  - `module.pmod` — Namespace only, so `import Pmp.X` works. It re-exports nothing: a new module needs its own `import` in `bin/pmp.pike`
   - `Config.pmod` — `PMP_VERSION` constant
   - `Helpers.pmod` — `die`, `info`, `warn`, `need_cmd`, `json_field`, `find_project_root`, `compute_sha256`
   - `Source.pmod` — `detect_source_type`, `source_to_name/version/domain/repo_path/strip_version`
@@ -25,12 +30,13 @@ pmp is a Pike 8.0 application (~4672 lines across 18 module files + 274-line ent
   - `Validate.pmod` — `validate_manifests`, `strip_comments_and_strings`, `init_std_libs`
   - `Semver.pmod` — `parse_semver`, `compare_semver`, `sort_tags_semver`, `classify_bump`
   - `Install.pmod` — `install_one`, `cmd_install`, `cmd_install_all`, `cmd_install_source`
-  - `Update.pmod` — `cmd_update`, `print_update_summary`
+  - `Update.pmod` — `cmd_update`, `cmd_outdated`, `print_update_summary`
   - `LockOps.pmod` — `cmd_lock`, `cmd_rollback`, `cmd_changelog`
   - `Project.pmod` — `cmd_init`, `cmd_list`, `cmd_clean`, `cmd_remove`
   - `StoreCmd.pmod` — `cmd_store` (status + prune)
   - `Env.pmod` — `cmd_env`, `build_paths`, `cmd_run`, `cmd_resolve`
-  - `Verify.pmod` — store and dependency verification
+  - `Verify.pmod` — `cmd_verify`, `cmd_doctor`
+  - `Exec.pmod` — `cmd_pmpx` (run a remote module without installing it)
 
 ## Key patterns
 
@@ -100,9 +106,9 @@ Tab-separated. Created by `pmp install` or `pmp lock`. Read by `cmd_install_all(
 ## Running tests
 
 ```sh
-sh tests/runner.sh              # 208 shell tests across test_01–test_26
+sh tests/runner.sh              # all shell tests (tests/test_*.sh); pass file names to run some
 sh tests/test_install.sh        # same runner (legacy alias)
-sh tests/pike_tests.sh          # 330 Pike unit tests (PUnit-based)
+sh tests/pike_tests.sh          # Pike unit tests (PUnit-based)
 sh bin/pmp --help               # syntax check — validates Pike compilation
 ```
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The `pmp-dev` agent skill has the header tools need to find it, lists every module, and no longer says `module.pmod` re-exports them.
+
 ## [v0.6.0] - 2026-12-08
 ### Added
 feat(repo): upgraded ai-project-template from v0.2.0 to v0.6.0 — adds branch-cleanup.yml

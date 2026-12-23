@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The README has a working install URL, a quick start that runs, and only commands that were checked against v0.6.0.
+
 ### Fixed
 - The `pmp-dev` agent skill has the header tools need to find it, lists every module, and no longer says `module.pmod` re-exports them.
 

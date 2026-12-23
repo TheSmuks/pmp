@@ -17,7 +17,7 @@
 ## What it gives you
 
 - **No registry, no sign-up.** Any git repository with a Pike module is a package.
-- **The same versions everywhere.** `pike.lock` records the exact commit of every dependency, including indirect ones.
+- **The same versions everywhere.** `pike.lock` records the version and content hash of every dependency, including indirect ones.
 - **No module path juggling.** `pmp run` starts your script with the right `-M` and `-I` folders.
 - **Shared downloads.** Each version is stored once and linked into your projects.
 - **Written in Pike.** If you have Pike, git and tar, you have what it needs.
@@ -104,11 +104,8 @@ PUnit 1.3.0 is ready
 | `pmp resolve` | Print the module and include paths |
 | `pmp clean` | Remove `./modules`, keep the downloads |
 | `pmp store` | Show the downloaded packages and their size |
-| `pmp pmpx <source> [-- args]` | Download a package and run its script without adding it to the project |
 
 Add `--verbose` for more output or `--quiet` for less. `pmp --help` lists everything.
-
-`pmp pmpx` runs the script named by `"bin"` in the package's `pike.json`. Without one it looks for `main.pike`, `cli.pike` or `cmd.pike`, then for a single `.pike` file.
 
 </details>
 
@@ -140,7 +137,7 @@ For private GitHub repositories, set `GITHUB_TOKEN`.
 }
 ```
 
-`pike.lock` records what you got: the exact commit and a SHA-256 hash for each package. Commit both files, and your colleagues and CI get the same code.
+`pike.lock` records what you got: the version and a SHA-256 content hash for each package, and the commit of the ones you installed directly. Commit both files, and your colleagues and CI get the same code.
 
 `pmp install <source>#<version>` keeps the version in `pike.lock` only. To pin it in `pike.json` as well, write it there yourself, as above.
 

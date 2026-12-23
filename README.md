@@ -1,330 +1,166 @@
-# pmp — Pike Module Package Manager
+<div align="center">
 
+# pmp
+
+**The package manager for [Pike](https://pike.lysator.liu.se/)** — add modules from GitHub, GitLab or any git server, lock their versions, and run your code with everything on the path.
+
+[![Release](https://img.shields.io/github/v/release/TheSmuks/pmp?label=release&color=0066b8)](https://github.com/TheSmuks/pmp/releases/latest)
 [![CI](https://github.com/TheSmuks/pmp/actions/workflows/ci.yml/badge.svg)](https://github.com/TheSmuks/pmp/actions/workflows/ci.yml)
-[![Release](https://github.com/TheSmuks/pmp/actions/workflows/release.yml/badge.svg)](https://github.com/TheSmuks/pmp/actions/workflows/release.yml)
-[![Latest Release](https://img.shields.io/github/v/release/TheSmuks/pmp?label=version&color=brightgreen)](https://github.com/TheSmuks/pmp/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-blue.svg)](./CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/TheSmuks/pmp/blob/main/LICENSE)
 
-## What is pmp?
+[Install](#install) · [Quick start](#quick-start) · [Commands](#commands) · [pike.json](#pikejson-and-pikelock) · [Troubleshooting](#troubleshooting) · [Contributing](./CONTRIBUTING.md)
 
-pmp installs, versions, and resolves dependencies for [Pike](https://pike.lysator.liu.se/) modules. Works with GitHub, GitLab, self-hosted git, and local paths.
+</div>
 
-```bash
-pmp init                                       # create pike.json scaffold
-pmp install github.com/thesmuks/punit#v1.0.0   # install from GitHub
-pmp env                                        # create isolated environment
-pmp run my_script.pike                         # run with module paths set
-pmp pmpx github.com/owner/cli-tool -- --help   # execute without installing
-```
+---
+
+## What it gives you
+
+- **No registry, no sign-up.** Any git repository with a Pike module is a package.
+- **The same versions everywhere.** `pike.lock` records the exact commit of every dependency, including indirect ones.
+- **No module path juggling.** `pmp run` starts your script with the right `-M` and `-I` folders.
+- **Shared downloads.** Each version is stored once and linked into your projects.
+- **Written in Pike.** If you have Pike, git and tar, you have what it needs.
 
 ## Install
 
 ```bash
-curl -LsSf https://github.com/TheSmuks/pmp/install.sh | sh
-```
-
-Or with wget:
-
-```bash
-wget -qO- https://github.com/TheSmuks/pmp/install.sh | sh
-```
-
-Pin to a specific version:
-
-```bash
-curl -LsSf https://github.com/TheSmuks/pmp/install.sh | env PMP_VERSION=v0.6.0 sh
-```
-
-### Environment variables
-
-| Variable | Default | Description |
-|---|---|---|
-| `PMP_INSTALL_DIR` | `~/.pmp` | Installation directory |
-| `PMP_VERSION` | latest | Pin to a specific git tag |
-| `PMP_MODIFY_PATH` | unset | Set to `1` to enable shell rc PATH modification |
-
-Re-running the installer updates pmp in place (git pull).
-
-### Upgrade
-
-```bash
-pmp self-update
-```
-
-Or re-run the installer:
-
-```bash
-curl -LsSf https://github.com/TheSmuks/pmp/install.sh | sh
-```
-
-### Uninstall
-
-```bash
-rm -rf ~/.pmp
-rm -rf ~/.pike/store
-```
-
-Remove the PATH line from your shell rc (`~/.bashrc`, `~/.zshrc`, or `~/.profile`):
-
-```
+curl -LsSf https://raw.githubusercontent.com/TheSmuks/pmp/main/install.sh | sh
 export PATH="$HOME/.pmp/bin:$PATH"
 ```
 
-## Quick links
+Add the `export` line to your `~/.bashrc` or `~/.zshrc` to keep it. You need Pike 8.0, `git`, `tar` and `gunzip`.
 
-- Getting started
-  - [Commands](#commands)
-  - [Source types](#source-types)
-  - [`pike.json`](#pikejson)
-  - [Requirements](#requirements)
+<details>
+<summary><strong>Choose a version or folder, update, uninstall</strong></summary>
 
-- Package management
-  - [`pmp install`](#commands)
-  - [`pmp update`](#commands)
-  - [`pmp remove`](#commands)
-  - [`pmp lock`](#commands)
-  - [`pmp outdated`](#commands)
-  - [`pmp changelog`](#commands)
-  - [`pmp rollback`](#commands)
-  - [Content-addressable store](#content-addressable-store)
-  - [`pike.lock` (lockfile)](#pikelock-lockfile)
-  - [Transitive dependencies](#transitive-dependencies)
-  - [Integrity verification](#integrity-verification)
-  - [Manifest validation](#manifest-validation)
+Set these variables for the `sh` that runs the installer:
 
-- Execution
-  - [`pmpx` (one-shot execution)](#pmpx-one-shot-execution)
-  - [`pmp env` (virtual environment)](#pmp-env-virtual-environment)
-  - [`pmp run`](#commands)
+| Variable | Default | What it does |
+|---|---|---|
+| `PMP_VERSION` | newest | Install a specific tag |
+| `PMP_INSTALL_DIR` | `~/.pmp` | Install somewhere else |
+| `PMP_MODIFY_PATH` | not set | Set to `1` to let the installer add pmp to your `PATH` |
 
-- Reference
-  - [LSP integration](#lsp-integration)
-  - [Selective .h imports](#selective-h-imports)
-  - [License](#license)
+```bash
+curl -LsSf https://raw.githubusercontent.com/TheSmuks/pmp/main/install.sh | PMP_VERSION=v0.6.0 sh
+```
 
----
+To update, run the installer again. To uninstall, delete `~/.pmp`, the downloaded packages in `~/.pike/store`, and the `PATH` line.
+
+</details>
+
+## Quick start
+
+Create a project and add the [PUnit](https://github.com/TheSmuks/punit-tests) test framework:
+
+```bash
+mkdir hello && cd hello
+pmp init
+pmp install github.com/TheSmuks/punit-tests
+```
+
+Save this as `hello.pike`:
+
+```pike
+int main() {
+  write("PUnit %s is ready\n", PUnit.version);
+  return 0;
+}
+```
+
+```bash
+pmp run hello.pike
+```
+
+```text
+PUnit 1.3.0 is ready
+```
 
 ## Commands
 
-```
-pmp init                                    Create pike.json scaffold
-pmp install                                 Install all deps (from lockfile or pike.json)
-pmp install <url>                           Add + install (latest tag)
-pmp install <url>#tag                       Install specific version
-pmp install ./local/path                    Local dependency (symlinked)
-pmp install -g <url>                        Install system-wide
-pmp install --frozen-lockfile               CI: fail if lockfile is missing or stale
-pmp install --offline                       Install from store only (no network)
-pmp add <url>                               Alias for pmp install <url>
-pmp update                                  Update all to latest tags
-pmp update <module>                         Update one dependency
-pmp rollback                                Rollback to previous lockfile
-pmp changelog <module>                      Show commit log between versions
-pmp lock                                    Resolve and write pike.lock without installing
-pmp store                                   Show store entries and disk usage
-pmp store prune [--force]                   Remove unused store entries
-pmp list [-g]                               Show installed modules
-pmp env                                     Create .pike-env/
-pmp clean                                   Remove ./modules/ (keeps store)
-pmp remove <name>                           Remove a dependency
-pmp run <script>                            Run script with module paths
-pmp outdated                                Show deps with newer versions available
-pmp resolve [module]                        Print resolved module paths
-pmp version                                 Show pmp version
-pmp self-update                             Update pmp to the latest version
-pmp verify                                  Verify installed dependencies
-pmp doctor                                  Diagnose common project issues
-pmp pmpx <source> [-- args...]              Execute module without installing
-```
+| Command | What it does |
+|---|---|
+| `pmp init` | Create `pike.json` |
+| `pmp install` | Install what `pike.json` and `pike.lock` ask for |
+| `pmp install <source>` | Add a dependency; `pmp add` does the same |
+| `pmp update <module>` | Move one dependency to its newest version |
+| `pmp outdated` | Show which dependencies have a newer version |
+| `pmp list` | Show what is installed |
+| `pmp remove <name>` | Remove a dependency |
+| `pmp run <script>` | Run a script with the project's modules |
+| `pmp env` | Create a `pike` command that always uses the project's modules |
+| `pmp doctor` | Check your setup |
 
-> **Note:** pmp uses [Semantic Versioning](https://semver.org/) for tag comparison. Only tags matching MAJOR.MINOR.PATCH (with optional `v` prefix and `-prerelease` suffix) are sorted correctly. Non-semver tags are deprioritized.
+<details>
+<summary><strong>More commands and options</strong></summary>
 
-## Source types
+| Command | What it does |
+|---|---|
+| `pmp install --frozen-lockfile` | Fail if `pike.lock` is missing or out of date; use this in CI |
+| `pmp install --offline` | Use only packages that are already downloaded |
+| `pmp install -g <source>` | Install for all projects of the current user |
+| `pmp lock` | Write `pike.lock` without installing |
+| `pmp resolve` | Print the module and include paths |
+| `pmp clean` | Remove `./modules`, keep the downloads |
+| `pmp store` | Show the downloaded packages and their size |
+| `pmp pmpx <source> [-- args]` | Download a package and run its script without adding it to the project |
 
-pmp auto-detects the source type from the URL format:
+Add `--verbose` for more output or `--quiet` for less. `pmp --help` lists everything.
 
-| URL format | Type | Version resolution |
-|---|---|---|
-| `github.com/owner/repo` | GitHub | GitHub tags API |
-| `gitlab.com/owner/repo` | GitLab | GitLab tags API |
-| `git.example.com/owner/repo` | Self-hosted git | `git ls-remote --tags` |
-| `./relative/path` or `/abs/path` | Local | None (dev mode, symlinked) |
+`pmp pmpx` runs the script named by `"bin"` in the package's `pike.json`. Without one it looks for `main.pike`, `cli.pike` or `cmd.pike`, then for a single `.pike` file.
 
-Append `#tag` to pin a version. Without it, pmp resolves the latest tag.
+</details>
 
-## `pike.json`
+## Where packages come from
 
-Project manifest in your project root:
+| Source | Example |
+|---|---|
+| GitHub | `github.com/owner/repo` |
+| GitLab | `gitlab.com/owner/repo` |
+| Your own git server | `git.example.com/owner/repo` |
+| A local folder | `./libs/my-lib` |
+
+Add `#v1.2.0` to ask for a version. In a shell, quote it: `pmp install "github.com/owner/repo#v1.2.0"`. Without a version you get the highest [semantic version](https://semver.org/) tag. Local folders are linked, so your edits show up at once.
+
+For private GitHub repositories, set `GITHUB_TOKEN`.
+
+## `pike.json` and `pike.lock`
+
+`pike.json` says what you want:
 
 ```json
 {
+  "name": "my-project",
+  "version": "0.1.0",
   "dependencies": {
-    "PUnit": "github.com/thesmuks/punit-tests#v1.0.0",
-    "OtherMod": "gitlab.com/someuser/other-mod",
-    "LocalLib": "./libs/my-lib"
+    "PUnit": "github.com/TheSmuks/punit-tests#v1.3.0",
+    "MyLib": "./libs/my-lib"
   }
 }
 ```
 
-- **Key**: module name (directory name in `./modules/`)
-- **Value**: source URL or local path
-- `#version` suffix is optional — defaults to latest tag
-- Local paths are symlinked, not copied — changes are immediately visible
+`pike.lock` records what you got: the exact commit and a SHA-256 hash for each package. Commit both files, and your colleagues and CI get the same code.
 
-### Package manifest
+`pmp install <source>#<version>` keeps the version in `pike.lock` only. To pin it in `pike.json` as well, write it there yourself, as above.
 
-In the package repository itself:
+Packages can have dependencies too. When two versions are asked for, your project's own choice wins; otherwise the first one found is used, with a warning.
 
-```json
-{
-  "name": "PUnit",
-  "version": "1.0.0",
-  "description": "JUnit-inspired testing framework for Pike",
-  "source": "github.com/thesmuks/punit-tests",
-  "dependencies": {
-    "SomeDep": "github.com/owner/dep#v2.0.0"
-  }
-}
-```
+## Use it with your editor
 
-The `dependencies` block enables transitive resolution when other projects install this package.
+The [Pike Language Server](https://github.com/TheSmuks/pike-language-server) finds your packages if you point it at them. Run `pmp env`, then set `pike.languageServer.path` in VS Code to the full path of `.pike-env/bin/pike`.
 
-## Content-addressable store
-
-pmp uses a global content-addressable store at `~/.pike/store/`. Each package version is downloaded once and shared across projects via symlinks:
-
-```
-~/.pike/store/
-  github.com-thesmuks-punit-v1.0.0-a1b2c3d4e5f67890/   # immutable store entry
-    PUnit.pmod/
-    pike.json
-    .pmp-meta                                     # source, tag, commit SHA, content hash
-
-your-project/
-  modules/
-    PUnit/    → symlink to ~/.pike/store/github.com-thesmuks-punit-v1.0.0-a1b2c3d4e5f67890/
-```
-
-**Benefits:**
-- Instant installs when a package is already in the store
-- Zero disk duplication across projects
-- Store survives `pmp clean` — only project symlinks are removed
-
-Store entry names include the first 16 characters of the commit SHA to disambiguate force-pushed tags.
-
-## `pike.lock` (lockfile)
-
-After every install, pmp writes `pike.lock` with exact commit SHAs and content hashes:
-
-```
-# pmp lockfile v1 — DO NOT EDIT
-# name	source	tag	commit_sha	content_sha256
-PUnit	github.com/thesmuks/punit-tests	v1.0.0	a1b2c3d4e5f6...	abcdef1234...
-LocalLib	./libs/my-lib	-	-	-
-```
-
-**Commit `pike.lock` to git** for reproducible builds. When it exists, `pmp install` uses the lockfile to skip resolution and install exact versions.
-
-- `pike.json` = what you want (declarative, may have `#tag` or omit it)
-- `pike.lock` = what you got (exact commit SHA, always pinned)
-
-- `pike.lock.prev` = previous lockfile (automatic backup created on every install/update, used by `pmp rollback`)
-
-## Transitive dependencies
-
-Packages can declare their own dependencies in their `pike.json`:
-
-```json
-{
-  "name": "MyLib",
-  "version": "1.0.0",
-  "dependencies": {
-    "PUnit": "github.com/thesmuks/punit-tests#v1.0.0"
-  }
-}
-```
-
-pmp resolves transitive dependencies recursively. The lockfile captures the full resolved tree. Cycle detection prevents infinite loops.
-
-**Conflict resolution:** if two packages need different versions of the same dependency, the first-installed version wins and a warning is emitted.
-
-## Integrity verification
-
-Every remote package download is verified with SHA-256. The hash is recorded in both `.pmp-meta` (in the store) and `pike.lock`. On lockfile-based reinstalls, the hash is compared to ensure the content hasn't changed.
-
-## Manifest validation
-
-After installing, pmp scans each package's `.pike`/`.pmod` files for `import` statements and warns about imports that reference modules not declared in the package's `pike.json`. This encourages explicit dependency declarations.
-
-Validation is warn-only — it will not block installs.
-
-## `pmpx` (one-shot execution)
-
-Download and execute a remote Pike module without installing it into your project. No `pike.json`, `modules/`, or `pike.lock` files are modified.
+The same environment works in a shell:
 
 ```bash
-# Run the latest version of a module
-pmp pmpx github.com/owner/repo
-
-# Pin to a specific version
-pmp pmpx github.com/owner/repo#v1.0.0
-
-# Pass arguments to the executed module
-pmp pmpx github.com/owner/repo -- --verbose --output=json
+pmp env
+. .pike-env/activate   # `pike` now sees the project's modules
+pmp_deactivate         # back to normal
 ```
 
-**Entry point resolution** (in order):
+## Automatic updates on GitHub
 
-1. `pike.json` `"bin"` field (e.g. `{"bin": "cli.pike"}`)
-2. Heuristic filenames: `main.pike`, `cli.pike`, `cmd.pike`
-3. Single `.pike` file at the package root (unambiguous)
-
-The module is downloaded to the shared content-addressable store (`~/.pike/store/`) and reused on subsequent runs. Local paths are not supported — use `pmp install ./path` instead.
-
-## `pmp env` (virtual environment)
-
-Creates `.pike-env/` with a scoped Pike wrapper:
-
-```bash
-pmp env          # creates .pike-env/
-. .pike-env/activate   # activate
-pike my_script.pike    # uses project module paths
-pmp_deactivate         # restore system Pike
-```
-
-The wrapper:
-- Injects `PIKE_MODULE_PATH` and `PIKE_INCLUDE_PATH` for the project
-- Resolves local dependencies from `pike.json` on every invocation
-- Falls back to global modules in `~/.pike/modules/`
-
-## LSP integration
-
-For language server support, configure your LSP to use the pike wrapper from `.pike-env/bin/pike`. This ensures module resolution matches runtime behavior.
-
-## Selective .h imports
-
-PUnit-style packages use granular header files. Import only what you need:
-
-```c
-#include <PUnit.pmod/assert_equal.h>
-#include <PUnit.pmod/assert_true.h>
-```
-
-Or include all assertions:
-
-```c
-#include <PUnit.pmod/macros.h>
-```
-
-## Requirements
-
-- Pike 8.0+ (provides HTTP client, JSON parser, SHA-256, tar extraction natively)
-- `gunzip` (for .tar.gz decompression)
-- `git` (for self-hosted sources only; not needed for GitHub/GitLab)
-## Automatic dependency updates
-
-pmp includes a reusable GitHub Actions workflow that provides Dependabot-like behavior for Pike projects. Add this to your project's `.github/workflows/dep-update.yml`:
+This workflow opens a pull request every Monday when a dependency has a new version. Save it as `.github/workflows/dep-update.yml`, and commit your `pike.lock`:
 
 ```yaml
 name: Update Pike Dependencies
@@ -332,24 +168,37 @@ on:
   schedule:
     - cron: '0 6 * * 1'  # Monday 06:00 UTC
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['pike.json']
+
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
   update-deps:
     uses: TheSmuks/pmp/.github/workflows/dep-update.yml@main
 ```
 
-This workflow:
-- Checks for outdated Pike dependencies every Monday at 06:00 UTC
-- Supports manual triggers via GitHub UI (`workflow_dispatch`)
-- Runs automatically when `pike.json` changes
-- Creates a PR with updated `pike.lock` if updates are available
-- Leaves no PRs if all dependencies are already up to date
+## Troubleshooting
 
-**Note:** Commit your `pike.lock` to git for this workflow to work correctly.
+**`failed to extract archive: … unexpected end of file`** — the download was cut short. Run the command again; it can take a few tries.
 
-## License
+**`pmp: command not found`** — add `~/.pmp/bin` to your `PATH`, as shown under [Install](#install).
 
-MIT
+**`Undefined identifier` for an installed module** — start the script with `pmp run`, or use the environment from `pmp env`.
+
+**Anything else** — run `pmp doctor`, then [open an issue](https://github.com/TheSmuks/pmp/issues).
+
+## Part of the Pike tooling family
+
+| Project | What it does |
+|---|---|
+| [Pike Language Server](https://github.com/TheSmuks/pike-language-server) | Editor support for Pike in VS Code, Neovim, Helix and other LSP clients |
+| [pike-fmt](https://github.com/TheSmuks/pike-fmt) | Code formatter for the command line and CI |
+| [tree-sitter-pike](https://github.com/TheSmuks/tree-sitter-pike) | Fast, error-tolerant Pike parser |
+| [pmp](https://github.com/TheSmuks/pmp) | Package manager for Pike modules |
+| [PUnit](https://github.com/TheSmuks/punit-tests) | Unit-test framework |
+| [pike-introspect](https://github.com/TheSmuks/pike-introspect) | Look up modules, classes and functions at runtime |
+
+## Links
+
+[Changelog](./CHANGELOG.md) · [Architecture](./ARCHITECTURE.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [MIT License](./LICENSE)

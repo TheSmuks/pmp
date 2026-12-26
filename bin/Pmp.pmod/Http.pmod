@@ -389,6 +389,18 @@ private int _body_is_complete(object con) {
     return !length || sizeof(body) >= (int)length;
 }
 
+//! Protocols.HTTP asks with HTTP/1.0. GitHub then sends an archive it has just
+//! made without a length, and often cuts it: 6 of 16 with curl --http1.0, and
+//! none with HTTP/1.1, where the last chunk marks the end.
+private class Http11Query {
+    inherit Protocols.HTTP.Query;
+    this_program sync_request(string server, int port, string query,
+                              mixed... rest) {
+        return ::sync_request(server, port,
+            replace(query, " HTTP/1.0", " HTTP/1.1"), @rest);
+    }
+}
+
 //! Single HTTP GET attempt wrapped in a thread-based timeout.
 //! Returns the Protocols.HTTP.Query object on success, or 0 on timeout/error.
 object _do_get_single(string url, mapping request_headers,
@@ -407,7 +419,7 @@ object _do_get_single(string url, mapping request_headers,
 
     http_thread = Thread.Thread(lambda() {
         mixed err = catch {
-            Protocols.HTTP.Query con = Protocols.HTTP.Query();
+            Protocols.HTTP.Query con = Http11Query();
             con->timeout = HTTP_CONNECT_TIMEOUT;
             con->data_timeout = timeout_secs;
             // Set proxy if configured
@@ -419,7 +431,8 @@ object _do_get_single(string url, mapping request_headers,
                 if (proxy_err)
                     die("invalid proxy URL: " + sanitize_url(proxy_url));
             }
-            Protocols.HTTP.do_method("GET", url, 0, request_headers, con);
+            Protocols.HTTP.do_method("GET", url, 0,
+                request_headers | (["connection": "close"]), con);
             result = con;
         };
         if (err)

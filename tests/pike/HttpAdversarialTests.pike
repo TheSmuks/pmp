@@ -185,3 +185,21 @@ void test_unfinished_chunked_body_is_fetched_again() {
     assert_equal("hello world",
         _get_from_server(({ start, start + "6\r\n world\r\n0\r\n\r\n" })));
 }
+
+void test_requests_use_http_1_1() {
+    // GitHub cuts archives it sends over HTTP/1.0, without a sign of it.
+    Stdio.Port port = Stdio.Port(0, 0, "127.0.0.1");
+    string port_number = (port->query_address() / " ")[1];
+    string request;
+    Thread.Thread server = Thread.Thread(lambda() {
+        Stdio.File connection = port->accept();
+        request = connection->read(8192, 1);
+        connection->write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+        connection->close();
+    });
+    _do_get("http://127.0.0.1:" + port_number + "/a", ([]), 5);
+    server->wait();
+    port->close();
+    assert_equal("GET /a HTTP/1.1", (request / "\r\n")[0]);
+    assert_equal(1, has_value(lower_case(request), "\r\nconnection: close\r\n"));
+}

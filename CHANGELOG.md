@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.1] - 2026-12-26
+
 ### Changed
 - The README has a working install URL, a quick start that runs, and only commands that were checked against v0.6.0.
 
 ### Fixed
+- `pmp install` no longer fails with "failed to extract archive" on versions that GitHub has not sent recently. GitHub cuts such an archive when it is asked with HTTP/1.0, as Pike does; pmp now asks with HTTP/1.1. A download that stops in the middle for another reason is fetched again.
 - The `pmp-dev` agent skill has the header tools need to find it, lists every module, and no longer says `module.pmod` re-exports them.
 
 ## [v0.6.0] - 2026-12-08

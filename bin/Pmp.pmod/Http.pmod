@@ -365,11 +365,40 @@ object _do_get(string url, mapping request_headers,
             // Transient server error — retry
             continue;
         }
-        // Non-retryable error
+        if (con->status == 200 && !_body_is_complete(con)) {
+            // Connection dropped during the body — retry
+            continue;
+        }
+        // Success or non-retryable error
         return con;
     }
     // All retries exhausted
     return 0;
+}
+
+//! Reads the body and tells whether all of it arrived. Query.data() returns
+//! a cut body without an error when the connection drops, and tar then fails
+//! with "unexpected end of file".
+private int _body_is_complete(object con) {
+    string body = con->data();
+    if (!body) return 0;
+    if (lower_case(con->headers["transfer-encoding"] || "") == "chunked")
+        // The last chunk has size 0. Trailers may follow it.
+        return has_value(con->buf[<1023..], "\r\n0\r\n");
+    string length = con->headers["content-length"];
+    return !length || sizeof(body) >= (int)length;
+}
+
+//! Protocols.HTTP asks with HTTP/1.0. GitHub then sends an archive it has just
+//! made without a length, and often cuts it: 6 of 16 with curl --http1.0, and
+//! none with HTTP/1.1, where the last chunk marks the end.
+private class Http11Query {
+    inherit Protocols.HTTP.Query;
+    this_program sync_request(string server, int port, string query,
+                              mixed... rest) {
+        return ::sync_request(server, port,
+            replace(query, " HTTP/1.0", " HTTP/1.1"), @rest);
+    }
 }
 
 //! Single HTTP GET attempt wrapped in a thread-based timeout.
@@ -390,7 +419,7 @@ object _do_get_single(string url, mapping request_headers,
 
     http_thread = Thread.Thread(lambda() {
         mixed err = catch {
-            Protocols.HTTP.Query con = Protocols.HTTP.Query();
+            Protocols.HTTP.Query con = Http11Query();
             con->timeout = HTTP_CONNECT_TIMEOUT;
             con->data_timeout = timeout_secs;
             // Set proxy if configured
@@ -402,7 +431,8 @@ object _do_get_single(string url, mapping request_headers,
                 if (proxy_err)
                     die("invalid proxy URL: " + sanitize_url(proxy_url));
             }
-            Protocols.HTTP.do_method("GET", url, 0, request_headers, con);
+            Protocols.HTTP.do_method("GET", url, 0,
+                request_headers | (["connection": "close"]), con);
             result = con;
         };
         if (err)

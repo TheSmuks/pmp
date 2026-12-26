@@ -4,7 +4,7 @@
 
 - **Name**: pmp (Pike Module Package Manager)
 - **Repository**: github.com/TheSmuks/pmp
-- **Version**: 0.6.0
+- **Version**: 0.6.1
 - **Date**: 2026-05-02
 ## Project Structure
 

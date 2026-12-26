@@ -151,3 +151,37 @@ void test_redirect_to_different_subdomain_allowed() {
 void test_redirect_blocked_https_to_http() {
     assert_equal(1, _is_https_downgrade("https://secure.example.com/path", "http://insecure.example.com/path"));
 }
+
+// ── Bodies cut short by a dropped connection ────────────────────────
+// Protocols.HTTP.Query.data() returns what arrived, without an error.
+// A local server gives each response in turn and closes the connection.
+
+private string _get_from_server(array(string) responses) {
+    Stdio.Port port = Stdio.Port(0, 0, "127.0.0.1");
+    string port_number = (port->query_address() / " ")[1];
+    Thread.Thread server = Thread.Thread(lambda() {
+        foreach (responses; ; string response) {
+            Stdio.File connection = port->accept();
+            connection->read(8192, 1);
+            connection->write(response);
+            connection->close();
+        }
+    });
+    object con = _do_get("http://127.0.0.1:" + port_number + "/", ([]), 5);
+    string body = con && con->data();
+    port->close();
+    return body;
+}
+
+void test_short_body_is_fetched_again() {
+    string head = "HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\n";
+    assert_equal("hello world",
+        _get_from_server(({ head + "hello", head + "hello world" })));
+}
+
+void test_unfinished_chunked_body_is_fetched_again() {
+    string start = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+                   "5\r\nhello\r\n";
+    assert_equal("hello world",
+        _get_from_server(({ start, start + "6\r\n world\r\n0\r\n\r\n" })));
+}

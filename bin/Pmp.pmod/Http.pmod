@@ -365,11 +365,28 @@ object _do_get(string url, mapping request_headers,
             // Transient server error — retry
             continue;
         }
-        // Non-retryable error
+        if (con->status == 200 && !_body_is_complete(con)) {
+            // Connection dropped during the body — retry
+            continue;
+        }
+        // Success or non-retryable error
         return con;
     }
     // All retries exhausted
     return 0;
+}
+
+//! Reads the body and tells whether all of it arrived. Query.data() returns
+//! a cut body without an error when the connection drops, and tar then fails
+//! with "unexpected end of file".
+private int _body_is_complete(object con) {
+    string body = con->data();
+    if (!body) return 0;
+    if (lower_case(con->headers["transfer-encoding"] || "") == "chunked")
+        // The last chunk has size 0. Trailers may follow it.
+        return has_value(con->buf[<1023..], "\r\n0\r\n");
+    string length = con->headers["content-length"];
+    return !length || sizeof(body) >= (int)length;
 }
 
 //! Single HTTP GET attempt wrapped in a thread-based timeout.

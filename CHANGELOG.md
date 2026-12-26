@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README has a working install URL, a quick start that runs, and only commands that were checked against v0.6.0.
 
 ### Fixed
+- `pmp install` fetches a download again when the connection drops in the middle of it. It used to unpack the incomplete archive and stop with "failed to extract archive".
 - The `pmp-dev` agent skill has the header tools need to find it, lists every module, and no longer says `module.pmod` re-exports them.
 
 ## [v0.6.0] - 2026-12-08

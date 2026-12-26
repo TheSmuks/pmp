@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.1] - 2026-12-26
+
 ### Changed
 - The README has a working install URL, a quick start that runs, and only commands that were checked against v0.6.0.
 

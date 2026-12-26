@@ -43,7 +43,7 @@ Set these variables for the `sh` that runs the installer:
 | `PMP_MODIFY_PATH` | not set | Set to `1` to let the installer add pmp to your `PATH` |
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/TheSmuks/pmp/main/install.sh | PMP_VERSION=v0.6.0 sh
+curl -LsSf https://raw.githubusercontent.com/TheSmuks/pmp/main/install.sh | PMP_VERSION=v0.6.1 sh
 ```
 
 To update, run the installer again. To uninstall, delete `~/.pmp`, the downloaded packages in `~/.pike/store`, and the `PATH` line.
